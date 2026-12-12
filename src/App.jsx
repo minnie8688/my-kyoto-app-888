@@ -2,13 +2,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, doc, setDoc, onSnapshot, updateDoc } from 'firebase/firestore';
 import {
-  MapPin, Plus, Heart, Navigation, CheckSquare, Square,
-  ShoppingBag, Briefcase, Receipt, Camera, ArrowRight,
+  Plus, Heart, Navigation, CheckSquare, Square,
+  ShoppingBag, Briefcase, Receipt, ArrowRight,
   Users, Calendar, Sparkles, ChevronUp, ChevronDown,
-  Share2, LogOut, Copy, Check, Compass
+  Share2, LogOut, Check, Compass, Pencil, Trash2, X
 } from 'lucide-react';
 
-// 你的專屬 Firebase 連線設定
 const firebaseConfig = {
   apiKey: "AIzaSyD5oTN_ZRzgROyi2Y3AVYEsJQHLHRcXycw",
   authDomain: "kyoto-trip-cac63.firebaseapp.com",
@@ -25,63 +24,53 @@ const db = getFirestore(app);
 const USER_COLORS = ['#4A6B53', '#C85A32', '#3B6E8C', '#8C5E3C', '#6B5B95', '#2E7D6B'];
 
 const INITIAL_TRIP_DATA = {
-  title: '京都古都慢旅 4日遊',
+  title: '我的精彩旅程',
   rate: 0.215,
+  totalDays: 3,
   members: [],
-  activeDay: 1,
   itinerary: {
     1: [
       { id: 'i1', time: '13:30', title: '京都車站 & 拉麵小路', stay: '1.5 hr', note: '先買 ICOCA 與寄放行李，推薦德島拉麵東大', votes: 3, mapQuery: 'Kyoto Station' },
-      { id: 'i2', time: '15:30', title: '四條河原町 町家Check-in', stay: '1 hr', note: '民宿密碼：8824#，放完行李去鴨川散步', votes: 2, mapQuery: 'Shijo Kawaramachi Kyoto' },
-      { id: 'i3', time: '18:00', title: '先斗町 柚子元鍋物', stay: '2 hr', note: '已訂位 18:00，必點柚子火鍋與煎餃', votes: 4, mapQuery: 'Pontocho Alley Kyoto' }
+      { id: 'i2', time: '15:30', title: '四條河原町 町家Check-in', stay: '1 hr', note: '民宿密碼：8824#，放完行李去鴨川散步', votes: 2, mapQuery: 'Shijo Kawaramachi Kyoto' }
     ],
     2: [
-      { id: 'i4', time: '08:30', title: '清水寺 & 二年坂三年坂', stay: '2.5 hr', note: '早點出門避開人潮，順路逛 % ARABICA 咖啡', votes: 4, mapQuery: 'Kiyomizu-dera Kyoto' },
-      { id: 'i5', time: '12:00', title: '祇園辻利 抹茶聖代 & 午餐', stay: '1.5 hr', note: '花見小路走走拍照', votes: 3, mapQuery: 'Gion Tsujiri Main Store Kyoto' },
-      { id: 'i6', time: '15:30', title: '伏見稻荷大社 千本鳥居', stay: '2 hr', note: '搭京阪電車直達，黃昏光線拍鳥居超美', votes: 4, mapQuery: 'Fushimi Inari Taisha' }
+      { id: 'i4', time: '08:30', title: '清水寺 & 二年坂三年坂', stay: '2.5 hr', note: '早點出門避開人潮，順路逛 % ARABICA 咖啡', votes: 4, mapQuery: 'Kiyomizu-dera Kyoto' }
     ],
     3: [
-      { id: 'i7', time: '09:30', title: '嵐山竹林小徑 & 渡月橋', stay: '3 hr', note: '搭乘嵐電前往，順路吃鯛匠 HANANA', votes: 3, mapQuery: 'Arashiyama Bamboo Forest' },
-      { id: 'i8', time: '15:00', title: '錦市場 邊走邊吃 & 藥妝採買', stay: '2.5 hr', note: '三木雞卵、豆乳甜甜圈、OS Drug 買藥妝', votes: 4, mapQuery: 'Nishiki Market Kyoto' }
+      { id: 'i7', time: '09:30', title: '嵐山竹林小徑 & 渡月橋', stay: '3 hr', note: '搭乘嵐電前往，順路吃鯛匠 HANANA', votes: 3, mapQuery: 'Arashiyama Bamboo Forest' }
     ]
   },
   packingList: [
     { id: 'p1', text: '護照 & Visit Japan Web 截圖', type: 'personal', assignee: '全員', checkedBy: [] },
-    { id: 'p2', text: '日本 5G eSIM / 漫遊開通', type: 'personal', assignee: '全員', checkedBy: [] },
-    { id: 'p3', text: '多孔快充頭 & 延長線', type: 'shared', assignee: '主揪', checkedBy: [] },
-    { id: 'p4', text: '常備腸胃藥 & 休足時間', type: 'shared', assignee: '大家一起', checkedBy: [] }
+    { id: 'p2', text: '網卡 / eSIM / 漫遊開通', type: 'personal', assignee: '全員', checkedBy: [] },
+    { id: 'p3', text: '多孔快充頭 & 延長線', type: 'shared', assignee: '主揪', checkedBy: [] }
   ],
   shoppingList: [
-    { id: 's1', name: '京都限定 宇治抹茶夾心餅乾', priceJpy: 1800, note: '伴手禮買3盒', tag: '自用', buyer: '小美', bought: false },
-    { id: 's2', name: '合利他命 EX Plus 270錠', priceJpy: 5480, note: '錦市場 OS Drug 比價', tag: '幫代購', buyer: '阿明', bought: false },
-    { id: 's3', name: 'よーじや 吸油面紙禮盒', priceJpy: 1200, note: '祇園本店限定包裝', tag: '自用', buyer: '小美', bought: false }
+    { id: 's1', name: '宇治抹茶夾心餅乾', priceJpy: 1800, note: '伴手禮買3盒', tag: '自用', buyer: '小美', bought: false }
   ],
-  expenses: [
-    { id: 'e1', title: '京都車站拉麵午餐', amountJpy: 4800, payer: '小美', splitWith: ['小美', '阿明'], date: 'Day 1' },
-    { id: 'e2', title: '先斗町柚子火鍋晚餐', amountJpy: 9600, payer: '阿明', splitWith: ['小美', '阿明'], date: 'Day 1' }
-  ]
+  expenses: []
 };
 
 export default function App() {
   const [roomCode, setRoomCode] = useState('');
   const [inputRoom, setInputRoom] = useState('');
   const [userName, setUserName] = useState('');
-  const [tripTitleInput, setTripTitleInput] = useState('京都古都慢旅 4日遊');
+  const [tripTitleInput, setTripTitleInput] = useState('2026大阪京都9日遊');
   const [tripData, setTripData] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const [activeTab, setActiveTab] = useState('itinerary');
   const [selectedDay, setSelectedDay] = useState(1);
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showSpotModal, setShowSpotModal] = useState(false);
+  const [editingSpotId, setEditingSpotId] = useState(null);
+  const [showExpModal, setShowExpModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // 表單狀態
-  const [newSpot, setNewSpot] = useState({ time: '10:00', title: '', stay: '1.5 hr', note: '' });
+  const [spotForm, setSpotForm] = useState({ time: '10:00', title: '', stay: '1.5 hr', note: '' });
   const [newPack, setNewPack] = useState({ text: '', type: 'personal', assignee: '' });
   const [newShop, setNewShop] = useState({ name: '', priceJpy: '', note: '', tag: '自用' });
   const [newExp, setNewExp] = useState({ title: '', amountJpy: '', payer: '', splitWith: [] });
 
-  // 檢查網址是否帶有 ?room=代碼
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlRoom = params.get('room');
@@ -90,7 +79,6 @@ export default function App() {
     if (savedName) setUserName(savedName);
   }, []);
 
-  // 即時監聽 Firebase 雲端資料
   useEffect(() => {
     if (!roomCode) return;
     setLoading(true);
@@ -107,14 +95,14 @@ export default function App() {
     e.preventDefault();
     if (!userName.trim()) return alert('請先輸入你的暱稱喔！');
     localStorage.setItem('tripsync_username', userName.trim());
-    const generatedCode = 'KYOTO-' + Math.floor(100 + Math.random() * 900);
+    const generatedCode = 'TRIP-' + Math.floor(100 + Math.random() * 900);
     const firstMember = { name: userName.trim(), color: USER_COLORS[0] };
     const newData = {
       ...INITIAL_TRIP_DATA,
-      title: tripTitleInput.trim() || '京都古都慢旅',
+      title: tripTitleInput.trim() || '我的精彩旅程',
       members: [firstMember],
       expenses: [
-        { id: 'e1', title: '京都車站拉麵小路 (範例)', amountJpy: 3200, payer: userName.trim(), splitWith: [userName.trim()], date: 'Day 1' }
+        { id: 'e1', title: '第一餐拉麵 (範例)', amountJpy: 3200, payer: userName.trim(), splitWith: [userName.trim()], date: 'Day 1' }
       ]
     };
     await setDoc(doc(db, 'trips', generatedCode), newData);
@@ -159,38 +147,108 @@ export default function App() {
     await updateDoc(doc(db, 'trips', roomCode), updatedFields);
   };
 
-  // 行程操作
+  const totalDaysCount = useMemo(() => {
+    if (!tripData) return 3;
+    const keys = Object.keys(tripData.itinerary || {}).map(Number);
+    return Math.max(tripData.totalDays || 3, ...keys, 1);
+  }, [tripData]);
+
+  const handleAddDay = () => {
+    const nextDay = totalDaysCount + 1;
+    syncUpdate({
+      totalDays: nextDay,
+      [`itinerary.${nextDay}`]: []
+    });
+    setSelectedDay(nextDay);
+  };
+
+  const handleDeleteLastDay = () => {
+    if (totalDaysCount <= 1) return alert('至少需要保留 1 天行程喔！');
+    if (!window.confirm(`確定要刪除 Day ${totalDaysCount} 的所有行程嗎？`)) return;
+    const newItinerary = { ...tripData.itinerary };
+    delete newItinerary[totalDaysCount];
+    syncUpdate({
+      totalDays: totalDaysCount - 1,
+      itinerary: newItinerary
+    });
+    if (selectedDay === totalDaysCount) {
+      setSelectedDay(totalDaysCount - 1);
+    }
+  };
+
+  const handleEditTripTitle = () => {
+    const nextTitle = window.prompt('請輸入新的旅程名稱：', tripData.title);
+    if (nextTitle && nextTitle.trim()) {
+      syncUpdate({ title: nextTitle.trim() });
+    }
+  };
+
+  const handleEditRate = () => {
+    const nextRate = window.prompt('請輸入外幣換算台幣匯率（例如 0.215）：', tripData.rate);
+    const num = parseFloat(nextRate);
+    if (!isNaN(num) && num > 0) {
+      syncUpdate({ rate: num });
+    }
+  };
+
   const handleVote = (itemId) => {
-    const dayList = tripData.itinerary[selectedDay].map(item =>
+    const dayList = (tripData.itinerary[selectedDay] || []).map(item =>
       item.id === itemId ? { ...item, votes: item.votes + 1 } : item
     );
     syncUpdate({ [`itinerary.${selectedDay}`]: dayList });
   };
 
   const moveSpot = (index, direction) => {
-    const list = [...tripData.itinerary[selectedDay]];
+    const list = [...(tripData.itinerary[selectedDay] || [])];
     const target = index + direction;
     if (target < 0 || target >= list.length) return;
     [list[index], list[target]] = [list[target], list[index]];
     syncUpdate({ [`itinerary.${selectedDay}`]: list });
   };
 
-  const handleAddSpot = (e) => {
-    e.preventDefault();
-    if (!newSpot.title.trim()) return;
-    const item = {
-      id: 'i' + Date.now(),
-      ...newSpot,
-      votes: 1,
-      mapQuery: newSpot.title + ' Kyoto'
-    };
-    const currentList = tripData.itinerary[selectedDay] || [];
-    syncUpdate({ [`itinerary.${selectedDay}`]: [...currentList, item] });
-    setNewSpot({ time: '14:00', title: '', stay: '1.5 hr', note: '' });
-    setShowAddModal(false);
+  const openAddSpotModal = () => {
+    setEditingSpotId(null);
+    setSpotForm({ time: '10:00', title: '', stay: '1.5 hr', note: '' });
+    setShowSpotModal(true);
   };
 
-  // 清單操作
+  const openEditSpotModal = (item) => {
+    setEditingSpotId(item.id);
+    setSpotForm({ time: item.time, title: item.title, stay: item.stay, note: item.note || '' });
+    setShowSpotModal(true);
+  };
+
+  const handleSaveSpot = (e) => {
+    e.preventDefault();
+    if (!spotForm.title.trim()) return;
+    const currentList = tripData.itinerary[selectedDay] || [];
+
+    if (editingSpotId) {
+      const updatedList = currentList.map(item =>
+        item.id === editingSpotId
+          ? { ...item, ...spotForm, mapQuery: spotForm.title }
+          : item
+      );
+      syncUpdate({ [`itinerary.${selectedDay}`]: updatedList });
+    } else {
+      const newItem = {
+        id: 'i' + Date.now(),
+        ...spotForm,
+        votes: 1,
+        mapQuery: spotForm.title
+      };
+      syncUpdate({ [`itinerary.${selectedDay}`]: [...currentList, newItem] });
+    }
+    setShowSpotModal(false);
+    setEditingSpotId(null);
+  };
+
+  const handleDeleteSpot = (itemId, title) => {
+    if (!window.confirm(`確定要刪除「${title}」嗎？`)) return;
+    const updatedList = (tripData.itinerary[selectedDay] || []).filter(item => item.id !== itemId);
+    syncUpdate({ [`itinerary.${selectedDay}`]: updatedList });
+  };
+
   const togglePack = (id) => {
     const updated = tripData.packingList.map(p => {
       if (p.id !== id) return p;
@@ -202,6 +260,11 @@ export default function App() {
       };
     });
     syncUpdate({ packingList: updated });
+  };
+
+  const handleDeletePack = (e, id) => {
+    e.stopPropagation();
+    syncUpdate({ packingList: tripData.packingList.filter(p => p.id !== id) });
   };
 
   const handleAddPack = (e) => {
@@ -223,6 +286,11 @@ export default function App() {
     syncUpdate({ shoppingList: updated });
   };
 
+  const handleDeleteShop = (e, id) => {
+    e.stopPropagation();
+    syncUpdate({ shoppingList: tripData.shoppingList.filter(s => s.id !== id) });
+  };
+
   const handleAddShop = (e) => {
     e.preventDefault();
     if (!newShop.name.trim()) return;
@@ -239,7 +307,6 @@ export default function App() {
     setNewShop({ name: '', priceJpy: '', note: '', tag: '自用' });
   };
 
-  // 分帳操作與債務最簡化計算
   const handleAddExpense = (e) => {
     e.preventDefault();
     if (!newExp.title.trim() || !newExp.amountJpy) return;
@@ -255,7 +322,12 @@ export default function App() {
     };
     syncUpdate({ expenses: [item, ...tripData.expenses] });
     setNewExp({ title: '', amountJpy: '', payer: userName, splitWith: [] });
-    setShowAddModal(false);
+    setShowExpModal(false);
+  };
+
+  const handleDeleteExpense = (id, title) => {
+    if (!window.confirm(`確定要刪除這筆「${title}」花費紀錄嗎？`)) return;
+    syncUpdate({ expenses: tripData.expenses.filter(exp => exp.id !== id) });
   };
 
   const settlements = useMemo(() => {
@@ -289,17 +361,16 @@ export default function App() {
     return res;
   }, [tripData]);
 
-  // 登入 / 建立房間畫面
   if (!roomCode) {
     return (
       <div className="min-h-screen bg-[#F7F5F0] text-[#2C2A29] flex flex-col justify-center items-center p-5">
         <div className="w-full max-w-md bg-[#FAF8F5] border border-[#E2DDD3] rounded-3xl p-6 shadow-sm">
           <div className="flex items-center gap-2 text-[#4A6B53] mb-2">
             <Compass className="w-6 h-6" />
-            <span className="text-xs font-bold tracking-widest uppercase">TripSync Kyoto</span>
+            <span className="text-xs font-bold tracking-widest uppercase">Travel Helper</span>
           </div>
-          <h1 className="text-2xl font-bold text-[#2C2A29] mb-1">京都旅伴同步助手</h1>
-          <p className="text-sm text-[#7A756E] mb-6">多人即時編輯行程、行李購物清單與日幣分帳</p>
+          <h1 className="text-2xl font-bold text-[#2C2A29] mb-1">旅遊小幫手</h1>
+          <p className="text-sm text-[#7A756E] mb-6">多人即時編輯行程、行李購物清單與外幣分帳</p>
 
           <div className="mb-5">
             <label className="block text-xs font-bold text-[#5C5751] mb-1.5">你的旅伴暱稱 *</label>
@@ -317,7 +388,7 @@ export default function App() {
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="輸入代碼 (如 KYOTO-882)"
+                placeholder="輸入代碼 (如 KYOTO-870)"
                 value={inputRoom}
                 onChange={(e) => setInputRoom(e.target.value)}
                 className="flex-1 px-4 py-3 rounded-xl bg-white border border-[#E2DDD3] focus:outline-none focus:border-[#4A6B53] text-sm uppercase"
@@ -335,7 +406,7 @@ export default function App() {
             <label className="block text-xs font-bold text-[#5C5751] mb-1.5">或建立一趟新旅程</label>
             <input
               type="text"
-              placeholder="旅程名稱（如：京都賞楓 4日遊）"
+              placeholder="旅程名稱（如：2026大阪京都9日遊）"
               value={tripTitleInput}
               onChange={(e) => setTripTitleInput(e.target.value)}
               className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2DDD3] focus:outline-none focus:border-[#4A6B53] text-sm mb-3"
@@ -355,16 +426,17 @@ export default function App() {
   if (loading || !tripData) {
     return (
       <div className="min-h-screen bg-[#F7F5F0] flex items-center justify-center text-[#4A6B53] font-medium">
-        正在連線至京都雲端行程表...
+        正在連線至旅遊小幫手雲端...
       </div>
     );
   }
 
   const totalJpy = tripData.expenses.reduce((sum, e) => sum + e.amountJpy, 0);
+  const daysArray = Array.from({ length: totalDaysCount }, (_, i) => i + 1);
 
   return (
     <div className="min-h-screen bg-[#F7F5F0] text-[#2C2A29] pb-24 max-w-md mx-auto shadow-lg relative">
-      {/* 頂部京都和風看板 */}
+      {/* 頂部看板 */}
       <header className="bg-[#4A6B53] text-white px-5 pt-5 pb-6 rounded-b-3xl shadow-sm">
         <div className="flex justify-between items-start mb-3">
           <div>
@@ -372,9 +444,14 @@ export default function App() {
               <span className="px-2.5 py-0.5 rounded-full bg-[#C85A32] text-white text-[11px] font-bold tracking-wide">
                 房間 {roomCode}
               </span>
-              <span className="text-xs text-[#D8E2DC]">即時雲端同步中</span>
+              <span className="text-xs text-[#D8E2DC]">旅遊小幫手 · 同步中</span>
             </div>
-            <h1 className="text-xl font-bold tracking-tight">{tripData.title}</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-bold tracking-tight">{tripData.title}</h1>
+              <button onClick={handleEditTripTitle} title="修改旅程名稱" className="p-1 text-white/75 hover:text-white">
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
           <div className="flex gap-1.5">
             <button
@@ -386,7 +463,7 @@ export default function App() {
             </button>
             <button
               onClick={() => setRoomCode('')}
-              title="切換房間"
+              title="離開房間"
               className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 transition"
             >
               <LogOut className="w-4 h-4" />
@@ -394,7 +471,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* 旅伴頭像列與匯率 */}
         <div className="flex items-center justify-between pt-2 border-t border-white/15 text-xs">
           <div className="flex items-center gap-1.5">
             <Users className="w-3.5 h-3.5 text-[#D8E2DC]" />
@@ -412,33 +488,56 @@ export default function App() {
             </div>
             <span className="text-[#D8E2DC] ml-1">{tripData.members.map(m => m.name).join('、')}</span>
           </div>
-          <div className="bg-black/20 px-2.5 py-1 rounded-lg text-[#FAF8F5]">
-            1 JPY ≈ {tripData.rate} TWD
-          </div>
+          <button
+            onClick={handleEditRate}
+            title="點擊修改匯率"
+            className="bg-black/20 hover:bg-black/30 px-2.5 py-1 rounded-lg text-[#FAF8F5] flex items-center gap-1"
+          >
+            <span>1 JPY ≈ {tripData.rate} TWD</span>
+            <Pencil className="w-2.5 h-2.5 opacity-70" />
+          </button>
         </div>
       </header>
 
       {/* 分頁一：共同編輯行程表 */}
       {activeTab === 'itinerary' && (
         <main className="p-4">
+          <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-3">
+            {daysArray.map((day) => (
+              <button
+                key={day}
+                onClick={() => setSelectedDay(day)}
+                className={`px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition shrink-0 ${
+                  selectedDay === day
+                    ? 'bg-[#4A6B53] text-white shadow-sm'
+                    : 'bg-[#FAF8F5] text-[#7A756E] border border-[#E2DDD3]'
+                }`}
+              >
+                Day {day}
+              </button>
+            ))}
+            <button
+              onClick={handleAddDay}
+              className="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-[#EAE5DC] text-[#4A6B53] hover:bg-[#DFD9CE] flex items-center gap-1 shrink-0"
+            >
+              <Plus className="w-3.5 h-3.5" /> 天數
+            </button>
+          </div>
+
           <div className="flex items-center justify-between mb-4">
-            <div className="flex gap-2">
-              {[1, 2, 3].map((day) => (
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-bold text-[#4A6B53]">Day {selectedDay} 行程安排</span>
+              {selectedDay === totalDaysCount && totalDaysCount > 1 && (
                 <button
-                  key={day}
-                  onClick={() => setSelectedDay(day)}
-                  className={`px-4 py-2 rounded-xl text-sm font-bold transition ${
-                    selectedDay === day
-                      ? 'bg-[#4A6B53] text-white shadow-sm'
-                      : 'bg-[#FAF8F5] text-[#7A756E] border border-[#E2DDD3]'
-                  }`}
+                  onClick={handleDeleteLastDay}
+                  className="text-[11px] text-[#8C857B] hover:text-[#C85A32] flex items-center gap-0.5 px-2 py-0.5 rounded bg-[#EAE5DC]/60"
                 >
-                  Day {day}
+                  <Trash2 className="w-3 h-3" /> 刪除此天
                 </button>
-              ))}
+              )}
             </div>
             <button
-              onClick={() => setShowAddModal(true)}
+              onClick={openAddSpotModal}
               className="px-3.5 py-2 rounded-xl bg-[#C85A32] text-white text-xs font-bold flex items-center gap-1 shadow-sm"
             >
               <Plus className="w-4 h-4" /> 新增景點
@@ -446,46 +545,58 @@ export default function App() {
           </div>
 
           <div className="space-y-3">
-            {(tripData.itinerary[selectedDay] || []).map((item, idx) => (
-              <div key={item.id} className="bg-[#FAF8F5] border border-[#E2DDD3] rounded-2xl p-4 shadow-sm">
-                <div className="flex justify-between items-start mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-[#EAE5DC] text-[#4A6B53] font-bold text-xs">
-                      {item.time}
-                    </span>
-                    <span className="text-xs text-[#8C857B]">停留 {item.stay}</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => moveSpot(idx, -1)} className="p-1 text-[#8C857B] hover:text-[#2C2A29]">
-                      <ChevronUp className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => moveSpot(idx, 1)} className="p-1 text-[#8C857B] hover:text-[#2C2A29]">
-                      <ChevronDown className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <h3 className="font-bold text-base text-[#2C2A29] mb-1">{item.title}</h3>
-                {item.note && <p className="text-xs text-[#6E685F] mb-3 leading-relaxed">{item.note}</p>}
-
-                <div className="flex items-center justify-between pt-2.5 border-t border-[#ECE7DD]">
-                  <button
-                    onClick={() => handleVote(item.id)}
-                    className="flex items-center gap-1.5 text-xs font-bold text-[#C85A32] bg-[#C85A32]/10 px-3 py-1.5 rounded-lg"
-                  >
-                    <Heart className="w-3.5 h-3.5 fill-[#C85A32]" /> 想去 ({item.votes})
-                  </button>
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapQuery || item.title)}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center gap-1.5 text-xs font-bold text-white bg-[#4A6B53] px-3.5 py-1.5 rounded-lg hover:bg-[#3D5A45]"
-                  >
-                    <Navigation className="w-3.5 h-3.5" /> Google Maps 導航
-                  </a>
-                </div>
+            {(tripData.itinerary[selectedDay] || []).length === 0 ? (
+              <div className="bg-[#FAF8F5] border border-dashed border-[#D5CFC4] rounded-2xl p-8 text-center text-sm text-[#8C857B]">
+                Day {selectedDay} 還沒有安排景點，點擊右上方「+ 新增景點」開始規劃吧！
               </div>
-            ))}
+            ) : (
+              (tripData.itinerary[selectedDay] || []).map((item, idx) => (
+                <div key={item.id} className="bg-[#FAF8F5] border border-[#E2DDD3] rounded-2xl p-4 shadow-sm">
+                  <div className="flex justify-between items-start mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-[#EAE5DC] text-[#4A6B53] font-bold text-xs">
+                        {item.time}
+                      </span>
+                      <span className="text-xs text-[#8C857B]">停留 {item.stay}</span>
+                    </div>
+                    <div className="flex items-center gap-0.5">
+                      <button onClick={() => moveSpot(idx, -1)} title="往上移" className="p-1.5 text-[#8C857B] hover:text-[#2C2A29]">
+                        <ChevronUp className="w-4 h-4" />
+                      </button>
+                      <button onClick={() => moveSpot(idx, 1)} title="往下移" className="p-1.5 text-[#8C857B] hover:text-[#2C2A29]">
+                        <ChevronDown className="w-4 h-4" />
+                      </button>
+                      <button onClick={() => openEditSpotModal(item)} title="編輯景點" className="p-1.5 text-[#4A6B53] hover:bg-[#4A6B53]/10 rounded-lg">
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button onClick={() => handleDeleteSpot(item.id, item.title)} title="刪除景點" className="p-1.5 text-[#C85A32] hover:bg-[#C85A32]/10 rounded-lg">
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <h3 className="font-bold text-base text-[#2C2A29] mb-1">{item.title}</h3>
+                  {item.note && <p className="text-xs text-[#6E685F] mb-3 leading-relaxed">{item.note}</p>}
+
+                  <div className="flex items-center justify-between pt-2.5 border-t border-[#ECE7DD]">
+                    <button
+                      onClick={() => handleVote(item.id)}
+                      className="flex items-center gap-1.5 text-xs font-bold text-[#C85A32] bg-[#C85A32]/10 px-3 py-1.5 rounded-lg"
+                    >
+                      <Heart className="w-3.5 h-3.5 fill-[#C85A32]" /> 想去 ({item.votes})
+                    </button>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapQuery || item.title)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-1.5 text-xs font-bold text-white bg-[#4A6B53] px-3.5 py-1.5 rounded-lg hover:bg-[#3D5A45]"
+                    >
+                      <Navigation className="w-3.5 h-3.5" /> Google Maps 導航
+                    </a>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </main>
       )}
@@ -493,13 +604,12 @@ export default function App() {
       {/* 分頁二：行李與購物清單 */}
       {activeTab === 'lists' && (
         <main className="p-4 space-y-6">
-          {/* 行李清單 */}
           <section className="bg-[#FAF8F5] border border-[#E2DDD3] rounded-2xl p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-bold text-base flex items-center gap-2 text-[#4A6B53]">
                 <Briefcase className="w-4 h-4" /> 出發前行李清單
               </h2>
-              <span className="text-xs text-[#7A756E]">點擊勾選個人完成狀態</span>
+              <span className="text-xs text-[#7A756E]">點擊勾選完成</span>
             </div>
 
             <div className="space-y-2 mb-3">
@@ -521,15 +631,23 @@ export default function App() {
                         {item.text}
                       </span>
                     </div>
-                    <span
-                      className={`text-[11px] px-2 py-0.5 rounded-md font-medium ${
-                        item.type === 'shared'
-                          ? 'bg-[#C85A32]/15 text-[#C85A32]'
-                          : 'bg-[#4A6B53]/10 text-[#4A6B53]'
-                      }`}
-                    >
-                      {item.type === 'shared' ? `公用：${item.assignee}` : '個人'}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`text-[11px] px-2 py-0.5 rounded-md font-medium ${
+                          item.type === 'shared'
+                            ? 'bg-[#C85A32]/15 text-[#C85A32]'
+                            : 'bg-[#4A6B53]/10 text-[#4A6B53]'
+                        }`}
+                      >
+                        {item.type === 'shared' ? `公用：${item.assignee}` : '個人'}
+                      </span>
+                      <button
+                        onClick={(e) => handleDeletePack(e, item.id)}
+                        className="p-1 text-[#B5AEA4] hover:text-[#C85A32]"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -557,10 +675,9 @@ export default function App() {
             </form>
           </section>
 
-          {/* 購物清單 */}
           <section className="bg-[#FAF8F5] border border-[#E2DDD3] rounded-2xl p-4">
             <h2 className="font-bold text-base flex items-center gap-2 text-[#C85A32] mb-3">
-              <ShoppingBag className="w-4 h-4" /> 京都必買購物清單
+              <ShoppingBag className="w-4 h-4" /> 必買購物清單
             </h2>
 
             <div className="space-y-2 mb-3">
@@ -585,15 +702,23 @@ export default function App() {
                       </div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#EAE5DC] text-[#5C5751] font-bold">
-                      {item.tag}
-                    </span>
-                    {item.priceJpy > 0 && (
-                      <div className="text-xs font-bold text-[#4A6B53] mt-1">
-                        ¥{item.priceJpy.toLocaleString()}
-                      </div>
-                    )}
+                  <div className="flex items-center gap-2">
+                    <div className="text-right">
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-[#EAE5DC] text-[#5C5751] font-bold">
+                        {item.tag}
+                      </span>
+                      {item.priceJpy > 0 && (
+                        <div className="text-xs font-bold text-[#4A6B53] mt-1">
+                          ¥{item.priceJpy.toLocaleString()}
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      onClick={(e) => handleDeleteShop(e, item.id)}
+                      className="p-1 text-[#B5AEA4] hover:text-[#C85A32]"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -610,7 +735,7 @@ export default function App() {
                 />
                 <input
                   type="number"
-                  placeholder="日幣預算"
+                  placeholder="外幣預算"
                   value={newShop.priceJpy}
                   onChange={(e) => setNewShop({ ...newShop, priceJpy: e.target.value })}
                   className="w-24 px-3 py-2 rounded-xl bg-white border border-[#E2DDD3] text-xs"
@@ -644,7 +769,6 @@ export default function App() {
       {/* 分頁三：智慧旅遊分帳 */}
       {activeTab === 'expenses' && (
         <main className="p-4 space-y-4">
-          {/* 結算總覽卡片 */}
           <div className="bg-[#4A6B53] text-white rounded-2xl p-4 shadow-sm">
             <div className="flex justify-between items-center mb-3">
               <div>
@@ -664,7 +788,7 @@ export default function App() {
                     payer: userName,
                     splitWith: tripData.members.map(m => m.name)
                   });
-                  setShowAddModal(true);
+                  setShowExpModal(true);
                 }}
                 className="px-3.5 py-2 rounded-xl bg-[#C85A32] text-white text-xs font-bold flex items-center gap-1 shadow"
               >
@@ -692,7 +816,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* 消費明細 */}
           <div className="space-y-2.5">
             <h3 className="text-xs font-bold text-[#7A756E] px-1">消費紀錄明細</h3>
             {tripData.expenses.map((exp) => (
@@ -703,11 +826,19 @@ export default function App() {
                     <span className="text-[#4A6B53] font-bold">{exp.payer}</span> 先墊付 · 分攤：{exp.splitWith?.join('、')}
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="font-bold text-sm text-[#C85A32]">¥{exp.amountJpy.toLocaleString()}</div>
-                  <div className="text-[11px] text-[#8C857B]">
-                    ≈ NT${Math.round(exp.amountJpy * tripData.rate).toLocaleString()}
+                <div className="flex items-center gap-2">
+                  <div className="text-right">
+                    <div className="font-bold text-sm text-[#C85A32]">¥{exp.amountJpy.toLocaleString()}</div>
+                    <div className="text-[11px] text-[#8C857B]">
+                      ≈ NT${Math.round(exp.amountJpy * tripData.rate).toLocaleString()}
+                    </div>
                   </div>
+                  <button
+                    onClick={() => handleDeleteExpense(exp.id, exp.title)}
+                    className="p-1.5 text-[#B5AEA4] hover:text-[#C85A32]"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
             ))}
@@ -715,129 +846,136 @@ export default function App() {
         </main>
       )}
 
-      {/* 彈出新增視窗 */}
-      {showAddModal && (
+      {/* 新增 / 編輯景點視窗 */}
+      {showSpotModal && (
         <div className="fixed inset-0 bg-black/50 flex items-end justify-center z-50 p-4">
           <div className="bg-[#FAF8F5] w-full max-w-md rounded-3xl p-5 shadow-xl">
-            {activeTab === 'itinerary' ? (
-              <form onSubmit={handleAddSpot} className="space-y-3">
-                <h3 className="font-bold text-base text-[#4A6B53]">新增 Day {selectedDay} 景點</h3>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder="時間 (如 16:00)"
-                    value={newSpot.time}
-                    onChange={(e) => setNewSpot({ ...newSpot, time: e.target.value })}
-                    className="w-1/3 px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
-                  />
-                  <input
-                    type="text"
-                    placeholder="停留 (如 1.5 hr)"
-                    value={newSpot.stay}
-                    onChange={(e) => setNewSpot({ ...newSpot, stay: e.target.value })}
-                    className="w-2/3 px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
-                  />
-                </div>
+            <form onSubmit={handleSaveSpot} className="space-y-3">
+              <h3 className="font-bold text-base text-[#4A6B53]">
+                {editingSpotId ? `編輯 Day ${selectedDay} 景點` : `新增 Day ${selectedDay} 景點`}
+              </h3>
+              <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="景點或餐廳名稱（支援 Google Maps 搜尋）"
-                  value={newSpot.title}
-                  onChange={(e) => setNewSpot({ ...newSpot, title: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
-                  required
+                  placeholder="時間 (如 16:00)"
+                  value={spotForm.time}
+                  onChange={(e) => setSpotForm({ ...spotForm, time: e.target.value })}
+                  className="w-1/3 px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
                 />
                 <input
                   type="text"
-                  placeholder="備註（訂位代號、必吃推薦）"
-                  value={newSpot.note}
-                  onChange={(e) => setNewSpot({ ...newSpot, note: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
+                  placeholder="停留 (如 1.5 hr)"
+                  value={spotForm.stay}
+                  onChange={(e) => setSpotForm({ ...spotForm, stay: e.target.value })}
+                  className="w-2/3 px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
                 />
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(false)}
-                    className="flex-1 py-2.5 rounded-xl border border-[#E2DDD3] text-sm font-medium"
-                  >
-                    取消
-                  </button>
-                  <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#4A6B53] text-white text-sm font-bold">
-                    加入行程
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <form onSubmit={handleAddExpense} className="space-y-3">
-                <h3 className="font-bold text-base text-[#4A6B53]">新增一筆日幣花費</h3>
-                <input
-                  type="text"
-                  placeholder="消費項目（如：嵐山小火車車票）"
-                  value={newExp.title}
-                  onChange={(e) => setNewExp({ ...newExp, title: e.target.value })}
+              </div>
+              <input
+                type="text"
+                placeholder="景點或餐廳名稱（支援 Google Maps 搜尋）"
+                value={spotForm.title}
+                onChange={(e) => setSpotForm({ ...spotForm, title: e.target.value })}
+                className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
+                required
+              />
+              <input
+                type="text"
+                placeholder="備註（訂位代號、必吃推薦）"
+                value={spotForm.note}
+                onChange={(e) => setSpotForm({ ...spotForm, note: e.target.value })}
+                className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
+              />
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSpotModal(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-[#E2DDD3] text-sm font-medium"
+                >
+                  取消
+                </button>
+                <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#4A6B53] text-white text-sm font-bold">
+                  {editingSpotId ? '儲存修改' : '加入行程'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 新增花費視窗 */}
+      {showExpModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-end justify-center z-50 p-4">
+          <div className="bg-[#FAF8F5] w-full max-w-md rounded-3xl p-5 shadow-xl">
+            <form onSubmit={handleAddExpense} className="space-y-3">
+              <h3 className="font-bold text-base text-[#4A6B53]">新增一筆花費</h3>
+              <input
+                type="text"
+                placeholder="消費項目（如：車票、晚餐）"
+                value={newExp.title}
+                onChange={(e) => setNewExp({ ...newExp, title: e.target.value })}
+                className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
+                required
+              />
+              <input
+                type="number"
+                placeholder="外幣金額"
+                value={newExp.amountJpy}
+                onChange={(e) => setNewExp({ ...newExp, amountJpy: e.target.value })}
+                className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
+                required
+              />
+              <div>
+                <label className="block text-xs font-bold text-[#5C5751] mb-1">誰先墊付？</label>
+                <select
+                  value={newExp.payer}
+                  onChange={(e) => setNewExp({ ...newExp, payer: e.target.value })}
                   className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
-                  required
-                />
-                <input
-                  type="number"
-                  placeholder="日幣金額 (JPY)"
-                  value={newExp.amountJpy}
-                  onChange={(e) => setNewExp({ ...newExp, amountJpy: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
-                  required
-                />
-                <div>
-                  <label className="block text-xs font-bold text-[#5C5751] mb-1">誰先墊付？</label>
-                  <select
-                    value={newExp.payer}
-                    onChange={(e) => setNewExp({ ...newExp, payer: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#E2DDD3] text-sm"
-                  >
-                    {tripData.members.map((m, i) => (
-                      <option key={i} value={m.name}>{m.name}</option>
-                    ))}
-                  </select>
+                >
+                  {tripData.members.map((m, i) => (
+                    <option key={i} value={m.name}>{m.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#5C5751] mb-1">分攤成員（點擊切換）</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {tripData.members.map((m, i) => {
+                    const active = newExp.splitWith.includes(m.name);
+                    return (
+                      <button
+                        type="button"
+                        key={i}
+                        onClick={() => {
+                          const next = active
+                            ? newExp.splitWith.filter(n => n !== m.name)
+                            : [...newExp.splitWith, m.name];
+                          setNewExp({ ...newExp, splitWith: next });
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${
+                          active
+                            ? 'bg-[#4A6B53] text-white border-[#4A6B53]'
+                            : 'bg-white text-[#7A756E] border-[#E2DDD3]'
+                        }`}
+                      >
+                        {m.name}
+                      </button>
+                    );
+                  })}
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#5C5751] mb-1">分攤成員（點擊切換）</label>
-                  <div className="flex flex-wrap gap-1.5">
-                    {tripData.members.map((m, i) => {
-                      const active = newExp.splitWith.includes(m.name);
-                      return (
-                        <button
-                          type="button"
-                          key={i}
-                          onClick={() => {
-                            const next = active
-                              ? newExp.splitWith.filter(n => n !== m.name)
-                              : [...newExp.splitWith, m.name];
-                            setNewExp({ ...newExp, splitWith: next });
-                          }}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${
-                            active
-                              ? 'bg-[#4A6B53] text-white border-[#4A6B53]'
-                              : 'bg-white text-[#7A756E] border-[#E2DDD3]'
-                          }`}
-                        >
-                          {m.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(false)}
-                    className="flex-1 py-2.5 rounded-xl border border-[#E2DDD3] text-sm font-medium"
-                  >
-                    取消
-                  </button>
-                  <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#C85A32] text-white text-sm font-bold">
-                    儲存帳目
-                  </button>
-                </div>
-              </form>
-            )}
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowExpModal(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-[#E2DDD3] text-sm font-medium"
+                >
+                  取消
+                </button>
+                <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#C85A32] text-white text-sm font-bold">
+                  儲存帳目
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
